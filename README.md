@@ -77,8 +77,3 @@ pixel-stress-games-deploy/
   src/main.tsx
   vercel.json / netlify.toml
 ```
-
-
-## Google Form that
-- Nguoi choi: https://docs.google.com/forms/d/1LRNmEzBSeyeOijxde0D3FwK7USGJllgzHwikpOr-Vek/viewform
-- Quan ly: https://docs.google.com/forms/d/1LRNmEzBSeyeOijxde0D3FwK7USGJllgzHwikpOr-Vek/edit

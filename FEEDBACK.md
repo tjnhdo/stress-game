@@ -18,8 +18,3 @@ Gửi kèm link game + link Google Form cho người test.
 | Ngày | Người test | Thiết bị | Lỗi đen? | Game thích nhất | Vấn đề gặp | Gợi ý thêm | Đã fix? |
 |------|-----------|----------|----------|------------------|------------|------------|---------|
 |      |           |          |          |                  |            |            |         |
-
-
-## Google Form that
-- Nguoi choi: https://docs.google.com/forms/d/1LRNmEzBSeyeOijxde0D3FwK7USGJllgzHwikpOr-Vek/viewform
-- Quan ly: https://docs.google.com/forms/d/1LRNmEzBSeyeOijxde0D3FwK7USGJllgzHwikpOr-Vek/edit

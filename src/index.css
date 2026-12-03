@@ -36,3 +36,34 @@ html,body,#root{ margin:0; min-height:100%; background:#12101F; color:#fff; font
 button{ font-family:inherit; }
 input,button{ outline:none; }
 button:focus-visible{ outline:3px solid #FFC93C; outline-offset:2px; }
+
+/* ===== ACTION / PIXEL - added for v2 ===== */
+@keyframes hammer-slam{0%{transform:translate(-50%,-90%) rotate(-38deg) scale(1.2);opacity:0}25%{opacity:1}60%{transform:translate(-50%,-10%) rotate(8deg) scale(1)}80%{transform:translate(-50%,0) rotate(0) scale(0.92)}100%{transform:translate(-50%,0) rotate(0) scale(1);opacity:1}}
+@keyframes debris-fly{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.6);opacity:0}}
+@keyframes impact-ring{0%{transform:translate(-50%,-50%) scale(.2);opacity:.9}100%{transform:translate(-50%,-50%) scale(2.2);opacity:0}}
+@keyframes impact-flash{0%{opacity:.9;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
+@keyframes float-up{0%{opacity:0;transform:translate(-50%,0) scale(.7)}18%{opacity:1;transform:translate(-50%,-14px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-78px) scale(1)}}
+@keyframes crack-wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-2.5deg) scale(.98)}75%{transform:rotate(2.5deg) scale(.98)}}
+@keyframes hole-pop{0%{transform:translateY(90%) scale(.6);opacity:0}60%{transform:translateY(-8%) scale(1.12);opacity:1}100%{transform:translateY(0) scale(1);opacity:1}}
+@keyframes whack-squash{0%{transform:scale(1)}35%{transform:scale(1.25,.7)}100%{transform:scale(1)}}
+@keyframes shake-hard{0%,100%{transform:translate(0)}15%{transform:translate(-9px,3px) rotate(-.6deg)}30%{transform:translate(8px,-3px) rotate(.6deg)}45%{transform:translate(-7px,-2px)}60%{transform:translate(6px,2px)}75%{transform:translate(-4px,1px)}90%{transform:translate(3px,0)}}
+@keyframes hit-flash-red{0%{box-shadow:0 0 0 6px #E63B2E inset}100%{box-shadow:0 0 0 0 transparent inset}}
+@keyframes frenzy-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+@keyframes sparkle-pop{0%{transform:scale(.4) rotate(-12deg);opacity:0}60%{transform:scale(1.2) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes hp-blink{0%,100%{opacity:1}50%{opacity:.35}}
+.hammer-hit{position:absolute;z-index:30;pointer-events:none;font-size:64px;line-height:1;animation:hammer-slam .32s steps(4) ease-out both;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35));}
+.impact-ring{position:absolute;z-index:25;width:110px;height:110px;border:6px solid #FFC93C;border-radius:9999px;pointer-events:none;animation:impact-ring .38s ease-out both;}
+.impact-flash{position:absolute;z-index:25;width:90px;height:90px;background:#FFF6A0;border-radius:9999px;pointer-events:none;animation:impact-flash .28s ease-out both;}
+.debris{position:absolute;z-index:28;pointer-events:none;animation:debris-fly .75s steps(8) ease-out both;}
+.floater{position:absolute;z-index:32;pointer-events:none;font-weight:900;white-space:nowrap;text-shadow:0 3px 0 #000;animation:float-up .95s ease-out both;}
+.crack-1{animation:crack-wobble .18s ease;}
+.crack-2{animation:crack-wobble .28s ease infinite;}
+.hole-pop{animation:hole-pop .22s cubic-bezier(.2,1.6,.4,1) both;}
+.whack-squash{animation:whack-squash .22s ease;}
+.shake-hard{animation:shake-hard .38s steps(6) ease;}
+.frenzy-pulse{animation:frenzy-pulse .6s ease infinite;}
+.sparkle-pop{animation:sparkle-pop .3s ease both;}
+.hp-low{animation:hp-blink .7s steps(2) infinite;}
+.room-floor{background:linear-gradient(180deg,#2A214F 0%,#2A214F 62%,#7A4A21 62%,#8A5A2B 100%);}
+.pixel-crack{position:absolute;inset:0;pointer-events:none;z-index:12;}
+.pixel-crack::before,.pixel-crack::after{content:"";position:absolute;background:#000;}
