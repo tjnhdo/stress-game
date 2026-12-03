@@ -43,24 +43,56 @@ function GameShell({ title, onHome, children }: { title: string; onHome: () => v
 }
 
 
-// ---------- GAME 1: SMASH ROOM - ACTION ----------
-type RoomItem = { id: string; emoji: string; name: string; hp: number; hits: number; color: string };
-const ROOM_DEFS = (): RoomItem[] => [
-  { id: 'tv', emoji: '📺', name: 'TV', hp: 3, hits: 0, color: '#2E6BFF' },
-  { id: 'sofa', emoji: '🛋️', name: 'Sofa', hp: 4, hits: 0, color: '#E63B2E' },
-  { id: 'vase', emoji: '🏺', name: 'Bình', hp: 2, hits: 0, color: '#8B5CF6' },
-  { id: 'laptop', emoji: '💻', name: 'Laptop', hp: 3, hits: 0, color: '#3ECF6A' },
-  { id: 'lamp', emoji: '💡', name: 'Đèn', hp: 2, hits: 0, color: '#FFC93C' },
-  { id: 'plant', emoji: '🪴', name: 'Chậu cây', hp: 2, hits: 0, color: '#3ECF6A' },
-  { id: 'clock', emoji: '⏰', name: 'Đồng hồ', hp: 2, hits: 0, color: '#FF9F1C' },
-  { id: 'mug', emoji: '☕', name: 'Cốc', hp: 1, hits: 0, color: '#FF6B9D' },
-  { id: 'chair', emoji: '🪑', name: 'Ghế', hp: 3, hits: 0, color: '#9AA3B2' },
-];
+
+// ---------- GAME 1: SMASH ROOM - 4 PHONG THAT ----------
+type RoomKey = 'living' | 'kitchen' | 'bathroom' | 'bedroom';
+type RoomItemDef = { id: string; emoji: string; name: string; hp: number; zone: 'wall' | 'floor' };
+type RoomDef = { label: string; emoji: string; wall: string; floor: string; items: RoomItemDef[] };
+const ROOMS: Record<RoomKey, RoomDef> = {
+  living: { label: 'Phòng khách', emoji: '🛋️', wall: '#F2C98A', floor: '#8A5A2B', items: [
+    { id: 'tv', emoji: '📺', name: 'TV', hp: 3, zone: 'wall' },
+    { id: 'painting', emoji: '🖼️', name: 'Tranh', hp: 2, zone: 'wall' },
+    { id: 'clock', emoji: '⏰', name: 'Đồng hồ', hp: 2, zone: 'wall' },
+    { id: 'sofa', emoji: '🛋️', name: 'Sofa', hp: 4, zone: 'floor' },
+    { id: 'table', emoji: '☕', name: 'Bàn trà', hp: 2, zone: 'floor' },
+    { id: 'plant', emoji: '🪴', name: 'Chậu cây', hp: 2, zone: 'floor' },
+  ]},
+  kitchen: { label: 'Bếp', emoji: '🍳', wall: '#FFE9B8', floor: '#B08954', items: [
+    { id: 'shelf', emoji: '🍽️', name: 'Kệ chén', hp: 2, zone: 'wall' },
+    { id: 'kclock', emoji: '⏰', name: 'Đồng hồ', hp: 2, zone: 'wall' },
+    { id: 'kpaint', emoji: '🖼️', name: 'Tranh bếp', hp: 2, zone: 'wall' },
+    { id: 'pot', emoji: '🍲', name: 'Nồi', hp: 3, zone: 'floor' },
+    { id: 'fridge', emoji: '🧊', name: 'Tủ lạnh', hp: 4, zone: 'floor' },
+    { id: 'stove', emoji: '🍳', name: 'Bếp', hp: 3, zone: 'floor' },
+  ]},
+  bathroom: { label: 'Phòng tắm', emoji: '🛁', wall: '#BFE8F5', floor: '#7FB3C8', items: [
+    { id: 'mirror', emoji: '🪞', name: 'Gương', hp: 3, zone: 'wall' },
+    { id: 'towel', emoji: '🧴', name: 'Kệ đồ', hp: 2, zone: 'wall' },
+    { id: 'bpaint', emoji: '🖼️', name: 'Tranh', hp: 2, zone: 'wall' },
+    { id: 'toilet', emoji: '🚽', name: 'Bồn cầu', hp: 3, zone: 'floor' },
+    { id: 'tub', emoji: '🛁', name: 'Bồn tắm', hp: 4, zone: 'floor' },
+    { id: 'sink', emoji: '🚰', name: 'Bồn rửa', hp: 2, zone: 'floor' },
+  ]},
+  bedroom: { label: 'Phòng ngủ', emoji: '🛏️', wall: '#D9C6FF', floor: '#6B4F8A', items: [
+    { id: 'bpaint', emoji: '🖼️', name: 'Tranh', hp: 2, zone: 'wall' },
+    { id: 'bedclock', emoji: '⏰', name: 'Đồng hồ', hp: 2, zone: 'wall' },
+    { id: 'lamp', emoji: '💡', name: 'Đèn ngủ', hp: 2, zone: 'wall' },
+    { id: 'bed', emoji: '🛏️', name: 'Giường', hp: 4, zone: 'floor' },
+    { id: 'wardrobe', emoji: '🗄️', name: 'Tủ quần áo', hp: 3, zone: 'floor' },
+    { id: 'desk', emoji: '🪑', name: 'Bàn học', hp: 2, zone: 'floor' },
+  ]},
+};
+const ROOM_ORDER: RoomKey[] = ['living', 'kitchen', 'bathroom', 'bedroom'];
+type RoomItem = { id: string; emoji: string; name: string; hp: number; hits: number; color: string; zone: 'wall' | 'floor' };
 type Particle = { id: number; x: number; y: number; dx: number; dy: number; color: string; size: number; rot: number };
 type Floater = { id: number; x: number; y: number; text: string; color: string };
+const ROOM_COLORS = ['#2E6BFF', '#E63B2E', '#8B5CF6', '#3ECF6A', '#FFC93C', '#FF9F1C'];
+const makeRoomItems = (key: RoomKey): RoomItem[] => ROOMS[key].items.map((d, i) => ({ ...d, hits: 0, color: ROOM_COLORS[i % ROOM_COLORS.length] }));
+const makeAllRooms = (): Record<RoomKey, RoomItem[]> => ({ living: makeRoomItems('living'), kitchen: makeRoomItems('kitchen'), bathroom: makeRoomItems('bathroom'), bedroom: makeRoomItems('bedroom') });
 function SmashRoom({ play, lang, vibrate }: { play: (k: string) => void; lang: Lang; vibrate: boolean }) {
+  const [room, setRoom] = useState<RoomKey>('living');
+  const [allItems, setAllItems] = useState<Record<RoomKey, RoomItem[]>>(() => makeAllRooms());
   const [freeMode, setFreeMode] = useState(false);
-  const [items, setItems] = useState<RoomItem[]>(() => ROOM_DEFS());
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [showResume, setShowResume] = useState(false);
@@ -73,10 +105,12 @@ function SmashRoom({ play, lang, vibrate }: { play: (k: string) => void; lang: L
   const [flashId, setFlashId] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const pidRef = useRef(1);
-  useEffect(() => { try { const raw = localStorage.getItem('psg_room_inprogress'); if (raw) { const d = JSON.parse(raw); if (d && Array.isArray(d.items) && d.items.length) setShowResume(true); } } catch {} }, []);
-  const saveProgress = (its: RoomItem[], sc: number) => { try { localStorage.setItem('psg_room_inprogress', JSON.stringify({ items: its.map(i => ({ id: i.id, hits: i.hits })), score: sc })); } catch {} };
-  const resume = () => { try { const d = JSON.parse(localStorage.getItem('psg_room_inprogress') || '{}'); const base = ROOM_DEFS(); const merged = base.map(b => { const f = (d.items || []).find((x: any) => x.id === b.id); return f ? { ...b, hits: f.hits } : b; }); setItems(merged); setScore(d.score || 0); } catch {} setShowResume(false); };
-  const fresh = () => { setItems(ROOM_DEFS()); setScore(0); setCombo(0); setShowResume(false); setParticles([]); setFloaters([]); try { localStorage.removeItem('psg_room_inprogress'); } catch {} };
+  const items = allItems[room];
+  useEffect(() => { try { const raw = localStorage.getItem('psg_room_inprogress'); if (raw) { const d = JSON.parse(raw); if (d && d.allItems) setShowResume(true); } } catch {} }, []);
+  const saveProgress = (all: Record<RoomKey, RoomItem[]>, sc: number, rm: RoomKey) => { try { localStorage.setItem('psg_room_inprogress', JSON.stringify({ allItems: all, score: sc, room: rm })); } catch {} };
+  const resume = () => { try { const d = JSON.parse(localStorage.getItem('psg_room_inprogress') || '{}'); if (d.allItems) setAllItems(d.allItems); if (d.room && ROOMS[d.room as RoomKey]) setRoom(d.room as RoomKey); setScore(d.score || 0); } catch {} setShowResume(false); };
+  const fresh = () => { setAllItems(makeAllRooms()); setScore(0); setCombo(0); setShowResume(false); setParticles([]); setFloaters([]); try { localStorage.removeItem('psg_room_inprogress'); } catch {} };
+  const randomRoom = () => { const others = ROOM_ORDER.filter(r => r !== room); setRoom(others[Math.floor(Math.random() * others.length)]); play('pop'); };
   const spawnBurst = (x: number, y: number, baseColor: string) => {
     const palette = [baseColor, '#FFC93C', '#E63B2E', '#fff', '#1A1A22', '#3ECF6A'];
     const list: Particle[] = Array.from({ length: 18 }, (_, i) => { const ang = (i / 18) * Math.PI * 2 + Math.random() * 0.6; const dist = 55 + Math.random() * 95; return { id: pidRef.current++, x, y, dx: Math.cos(ang) * dist, dy: Math.sin(ang) * dist - 42 - Math.random() * 40, color: palette[i % palette.length], size: 7 + Math.random() * 10, rot: (Math.random() * 360 - 180) }; });
@@ -94,42 +128,54 @@ function SmashRoom({ play, lang, vibrate }: { play: (k: string) => void; lang: L
     if (willBreak) { spawnBurst(x, y, it.color); setShakeKey(k => k + 1); play('boom'); vibrateIt(vibrate, 35); } else { play('pop'); vibrateIt(vibrate, 12); }
     const gained = freeMode ? 0 : 10 + Math.min(40, combo * 2);
     if (!freeMode && gained > 0) { const fid = pidRef.current++; setFloaters(f => [...f, { id: fid, x, y: y - 52, text: `+${gained}`, color: '#FFC93C' }]); setTimeout(() => setFloaters(f => f.filter(v => v.id !== fid)), 980); }
-    setItems(prev => { const next = prev.map(v => v.id === id ? { ...v, hits: Math.min(eff, v.hits + 1) } : v); if (!freeMode) saveProgress(next, score + gained); if (next.every(v => v.hits >= (freeMode ? 1 : v.hp))) { if (!freeMode) { const total = score + gained; setBest(b => { const nb = Math.max(b, total); localStorage.setItem('psg_room_best', String(nb)); return nb; }); try { localStorage.removeItem('psg_room_inprogress'); } catch {} } } return next; });
+    const nextRoomItems = items.map(v => v.id === id ? { ...v, hits: Math.min(eff, v.hits + 1) } : v);
+    const nextAll = { ...allItems, [room]: nextRoomItems };
+    setAllItems(nextAll);
+    if (!freeMode) saveProgress(nextAll, score + gained, room);
+    if (nextRoomItems.every(v => v.hits >= (freeMode ? 1 : v.hp))) { if (!freeMode) { const total = score + gained; setBest(b => { const nb = Math.max(b, total); localStorage.setItem('psg_room_best', String(nb)); return nb; }); try { localStorage.removeItem('psg_room_inprogress'); } catch {} } }
     if (!freeMode) { setScore(s => s + gained); setCombo(c => c + 1); }
   };
   const left = items.filter(i => i.hits < (freeMode ? 1 : i.hp)).length; const done = left === 0;
+  const wallItems = items.filter(i => i.zone === 'wall'); const floorItems = items.filter(i => i.zone === 'floor');
+  const renderItem = (it: RoomItem) => { const hp = freeMode ? 1 : it.hp; const broken = it.hits >= hp; const crack = it.hits / hp; const isHit = lastHit === it.id; const isFlash = flashId === it.id; return (
+    <button key={it.id} onClick={(e) => hit(it.id, e)} className="relative flex min-w-[92px] flex-col items-center justify-end bg-transparent px-1 py-1" style={{ transform: broken ? 'none' : crack >= 0.5 ? 'rotate(1.5deg)' : crack > 0 ? 'rotate(-1deg)' : 'none', filter: broken ? 'none' : `brightness(${1 - crack * 0.12})` }}>
+      {broken ? <><span className="sparkle-pop text-[52px] leading-none sm:text-[64px]">💥</span><span className="mt-1 bg-black px-2 py-1 text-[11px] font-black text-[#FFC93C]">VỠ RỒI!</span></> : <>
+        <span className={`relative text-[52px] leading-none sm:text-[68px] ${isHit ? 'whack-squash' : ''} ${isFlash ? 'brightness-150' : ''}`}>{it.emoji}
+          {crack > 0 && <svg className="pixel-crack" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M18 8 L32 32 L22 44 L42 70 L34 92" stroke="#000" strokeWidth="3" fill="none" />{crack >= 0.5 && <path d="M82 6 L70 30 L84 44 L60 72 L70 94" stroke="#000" strokeWidth="3" fill="none" />}</svg>}
+        </span>
+        <span className="item-shadow" />
+        <span className="mt-1 bg-black/60 px-2 py-0.5 text-xs font-black text-white">{it.name}</span>
+        <span className="mt-1 flex items-center gap-1">{Array.from({ length: hp }).map((_, i) => <span key={i} className={`block h-[10px] w-[10px] border-2 border-black ${i < hp - it.hits ? 'bg-[#E63B2E]' : 'bg-black/20'}`} />)}<span className="ml-1 text-[11px] font-black text-white drop-shadow-[0_2px_0_#000]">♥ {Math.max(0, hp - it.hits)}/{hp}</span></span>
+        {crack > 0 && <span className="absolute left-1 top-1 bg-black px-1 py-0.5 text-[10px] font-black text-[#FFC93C]">{crack >= 0.5 ? '⚡ NỨT NẶNG!' : '〰️ NỨT RỒI'}</span>}
+      </>}
+    </button>); };
+  const cur = ROOMS[room];
   return <div>
     <ShortHint text={t(lang, 'hintRoom')} />
     <div className="mt-2 flex flex-wrap gap-2">
-      <button onClick={() => { setFreeMode(v => !v); setItems(ROOM_DEFS()); setScore(0); setCombo(0); }} className={`pixel-btn px-4 py-3 font-pixel text-[11px] ${freeMode ? 'bg-[#3ECF6A] text-black' : 'bg-[#FFC93C] text-black'}`}>{freeMode ? t(lang, 'freeOn') : t(lang, 'freeOff')}</button>
+      <button onClick={() => { setFreeMode(v => !v); setAllItems(makeAllRooms()); setScore(0); setCombo(0); }} className={`pixel-btn px-4 py-3 font-pixel text-[11px] ${freeMode ? 'bg-[#3ECF6A] text-black' : 'bg-[#FFC93C] text-black'}`}>{freeMode ? t(lang, 'freeOn') : t(lang, 'freeOff')}</button>
       <button onClick={fresh} className="pixel-btn bg-white px-4 py-3 font-pixel text-[11px] text-black">{t(lang, 'pointMode')}</button>
-      <span className="bg-white/10 px-3 py-2 text-xs font-black text-white">🔨 Búa đập • ♥ HP • Nứt dần • Văng mảnh</span>
+      <button onClick={randomRoom} className="pixel-btn bg-[#8B5CF6] px-4 py-3 font-pixel text-[11px] text-white">🎲 ĐỔI PHÒNG NGẪU NHIÊN</button>
     </div>
+    <div className="mt-2 flex flex-wrap gap-2">{ROOM_ORDER.map(r => <button key={r} onClick={() => setRoom(r)} className={`pixel-btn px-4 py-2 text-sm font-black ${r === room ? 'bg-[#FFC93C] text-black' : 'bg-white text-black'}`}>{ROOMS[r].emoji} {ROOMS[r].label}</button>)}</div>
     {showResume && <div className="mt-2 border-4 border-black bg-[#FFF6D6] p-3 text-black"><p className="font-black">{t(lang, 'resumeQ')}</p><div className="mt-2 flex gap-2"><button onClick={resume} className="pixel-btn bg-[#3ECF6A] px-4 py-2 font-black">{t(lang, 'resumeYes')}</button><button onClick={fresh} className="pixel-btn bg-white px-4 py-2 font-black">{t(lang, 'resumeNo')}</button></div></div>}
-    <div className="mt-3 flex flex-wrap gap-3"><span className="bg-black/70 px-3 py-2 font-black hud-vw">{t(lang, 'score')}: <span className="score-vw text-[#FFC93C]">{freeMode ? '—' : score}</span></span><span className="bg-black/70 px-3 py-2 font-black hud-vw">{t(lang, 'combo')}: {combo} {combo >= 3 ? '🔥' : ''}</span><span className="bg-black/70 px-3 py-2 font-black hud-vw">{t(lang, 'best')}: {best}</span><span className="bg-black/70 px-3 py-2 font-black hud-vw">Còn: {left} món</span></div>
+    <div className="mt-3 flex flex-wrap gap-3"><span className="bg-black/70 px-3 py-2 font-black hud-vw">{t(lang, 'score')}: <span className="score-vw text-[#FFC93C]">{freeMode ? '—' : score}</span></span><span className="bg-black/70 px-3 py-2 font-black hud-vw">{t(lang, 'combo')}: {combo} {combo >= 3 ? '🔥' : ''}</span><span className="bg-black/70 px-3 py-2 font-black hud-vw">{t(lang, 'best')}: {best}</span><span className="bg-black/70 px-3 py-2 font-black hud-vw">Còn: {left} món • {cur.emoji} {cur.label}</span></div>
     {done ? <div className="mt-4 border-4 border-black bg-[#FFFEF2] p-5 text-center text-black"><h3 className="font-pixel text-[13px]">{t(lang, 'cleared')}</h3><p className="mt-2 font-bold">{t(lang, 'clearedDesc')} {freeMode ? '' : `+ ${score} điểm`}</p><button onClick={fresh} className="pixel-btn mt-3 bg-[#FFC93C] px-5 py-3 font-black">{t(lang, 'replay')}</button></div> : null}
-    <div ref={wrapRef} key={shakeKey} className={`room-floor relative mt-4 overflow-hidden rounded-none border-4 border-black p-3 sm:p-4 ${shakeKey ? 'shake-hard' : ''}`}>
-      <div className="mb-3 flex items-center justify-between"><span className="bg-black/60 px-2 py-1 text-[11px] font-black">🏠 PHÒNG • Bấm đồ để đập — càng đập càng đã</span><span className="bg-black/60 px-2 py-1 text-[11px] font-black">🔨 ĐANG CẦM BÚA</span></div>
-      <div className="grid grid-cols-3 gap-3">
-        {items.map(it => { const hp = freeMode ? 1 : it.hp; const broken = it.hits >= hp; const crack = it.hits / hp; const isHit = lastHit === it.id; const isFlash = flashId === it.id; return <button key={it.id} onClick={(e) => hit(it.id, e)} className={`hit-72 pixel-box relative flex min-h-[118px] flex-col items-center justify-center gap-1 overflow-hidden sm:min-h-[148px] ${broken ? 'bg-[#1A1A22]' : 'bg-[#F2D8A7]'} ${isFlash ? 'brightness-150' : ''} ${crack >= 0.5 && !broken ? 'crack-2' : crack > 0 && !broken ? 'crack-1' : ''}`} style={{ transform: broken ? 'none' : crack >= 0.5 ? 'rotate(1.5deg)' : crack > 0 ? 'rotate(-1deg)' : 'none', filter: broken ? 'none' : `brightness(${1 - crack * 0.12})` }}>
-          {broken ? <><span className="sparkle-pop text-[52px] leading-none sm:text-[64px]">💥</span><span className="mt-1 bg-black px-2 py-1 text-[11px] font-black text-[#FFC93C]">VỠ RỒI!</span><span className="mt-1 flex gap-1">{[0,1,2,3,4].map(i => <span key={i} className="block h-[10px] w-[10px] border-2 border-black" style={{ background: ['#FFC93C','#E63B2E','#fff',it.color,'#3ECF6A'][i] }} />)}</span></> : <>
-            <span className={`text-[44px] leading-none sm:text-[58px] ${isHit ? 'whack-squash' : ''}`}>{it.emoji}</span>
-            <span className="text-xs font-black text-black">{it.name}</span>
-            <span className="flex items-center gap-1">{Array.from({ length: hp }).map((_, i) => <span key={i} className={`block h-[10px] w-[10px] border-2 border-black ${i < hp - it.hits ? 'bg-[#E63B2E]' : 'bg-black/20'}`} />)}<span className="ml-1 text-[11px] font-black text-black">♥ {Math.max(0, hp - it.hits)}/{hp}</span></span>
-            {crack > 0 && <span className="absolute left-1 top-1 bg-black px-1 py-0.5 text-[10px] font-black text-[#FFC93C]">{crack >= 0.5 ? '⚡ NỨT NẶNG!' : '〰️ NỨT RỒI'}</span>}
-            {crack > 0 && <svg className="pixel-crack" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M18 8 L32 32 L22 44 L42 70 L34 92" stroke="#000" strokeWidth="3" fill="none" />{crack >= 0.5 && <path d="M82 6 L70 30 L84 44 L60 72 L70 94" stroke="#000" strokeWidth="3" fill="none" />}</svg>}
-          </>}
-        </button>; })}
-      </div>
+    <div ref={wrapRef} key={shakeKey} className={`room-wall relative mt-4 overflow-hidden border-4 border-black ${shakeKey ? 'shake-hard' : ''}`} style={{ background: `linear-gradient(180deg, ${cur.wall} 0%, ${cur.wall} 57%, ${cur.floor} 57%, ${cur.floor} 100%)` }}>
+      <div className="flex items-center justify-between px-3 pt-2"><span className="bg-black/60 px-2 py-1 text-[11px] font-black">{cur.emoji} {cur.label.toUpperCase()} • Bấm đồ để đập — càng đập càng đã</span><span className="bg-black/60 px-2 py-1 text-[11px] font-black">🔨 ĐANG CẦM BÚA</span></div>
+      <div className="flex flex-wrap items-end justify-center gap-2 px-2 pt-4 sm:gap-4">{wallItems.map(renderItem)}</div>
+      <div className="mx-3 mt-1 border-t-4 border-black/20" />
+      <div className="flex flex-wrap items-end justify-center gap-2 px-2 pb-4 pt-3 sm:gap-4">{floorItems.map(renderItem)}</div>
       {hammer && <><span className="hammer-hit" style={{ left: hammer.x, top: hammer.y }}>🔨</span><span className="impact-ring" style={{ left: hammer.x, top: hammer.y }} /><span className="impact-flash" style={{ left: hammer.x, top: hammer.y }} /></>}
       {particles.map(p => <span key={p.id} className="debris" style={{ left: p.x, top: p.y, width: p.size, height: p.size, background: p.color, border: '2px solid #000', ['--dx' as any]: `${p.dx}px`, ['--dy' as any]: `${p.dy}px`, ['--rot' as any]: `${p.rot}deg` }} />)}
       {floaters.map(f => <span key={f.id} className="floater" style={{ left: f.x, top: f.y, color: f.color, fontSize: 22 }}>{f.text}</span>)}
     </div>
-    <p className="mt-3 text-sm font-bold text-[#c9b8ff]">Đập 1 cái: nứt + búa bổ xuống + rung nhẹ. Đập đủ HP: 💥 nổ, 18 mảnh pixel văng ra, + điểm bay lên. Đồ lớn cần nhiều lần.</p>
+    <p className="mt-3 text-sm font-bold text-[#c9b8ff]">Đập 1 cái: nứt + búa bổ xuống + rung nhẹ. Đập đủ HP: 💥 nổ, 18 mảnh pixel văng ra, + điểm bay lên. Đồ lớn cần nhiều lần. Đổi phòng để đập tiếp phòng khác.</p>
   </div>;
 }
 
-// ---------- GAME 2: WHACK - ACTION ----------
+
+// ---------- GAME 2: WHACK - OVAL HOLES ----------
 type HateSpawn = { id: number; kind: 'hate' | 'bonus' | 'dont' | 'fake' | 'gold'; emoji: string; label: string; born: number };
 function HateGame({ play, lang, vibrate }: { play: (k: string) => void; lang: Lang; vibrate: boolean }) {
   const [score, setScore] = useState(0); const [level, setLevel] = useState(1); const [best, setBest] = useState(() => Number(localStorage.getItem('psg_hate_best') || 0));
@@ -138,102 +184,122 @@ function HateGame({ play, lang, vibrate }: { play: (k: string) => void; lang: La
   const wrapRef = useRef<HTMLDivElement>(null); const idRef = useRef(1); const streakRef = useRef(0); const pidRef = useRef(1000); const scoreRef = useRef(0); scoreRef.current = score;
   useEffect(() => { const speed = Math.max(520, 1150 - level * 70); const iv = window.setInterval(() => { setHoles(prev => { const next = [...prev]; const empty = next.map((x, i) => x ? -1 : i).filter(i => i >= 0); if (!empty.length) return prev; const idx = empty[Math.floor(Math.random() * empty.length)]; const r = Math.random(); let s: HateSpawn; const nid = idRef.current++; if (r < 0.58) { const hates = [{ e: '📄', l: 'Deadline' }, { e: '📧', l: 'Email' }, { e: '🧾', l: 'Hóa đơn' }, { e: '🔔', l: 'Thông báo' }, { e: '🚗', l: 'Kẹt xe' }]; const h = hates[Math.floor(Math.random() * hates.length)]; s = { id: nid, kind: 'hate', emoji: h.e, label: h.l, born: Date.now() }; } else if (r < 0.74) { const b = [{ e: '❤️', l: 'Tim' }, { e: '🧋', l: 'Trà sữa' }, { e: '👍', l: 'Like' }][Math.floor(Math.random() * 3)]; s = { id: nid, kind: 'bonus', emoji: b.e, label: b.l, born: Date.now() }; } else if (r < 0.84) { s = { id: nid, kind: 'gold', emoji: '⭐', label: 'Vàng hiếm', born: Date.now() }; } else if (r < 0.92) { s = { id: nid, kind: 'fake', emoji: '💵', label: 'Tiền giả', born: Date.now() }; } else { s = { id: nid, kind: 'dont', emoji: '💑', label: 'Người yêu', born: Date.now() }; } next[idx] = s; setTimeout(() => { setHoles(p => p.map(x => x && x.id === nid ? null : x)); }, 1450); return next; }); }, speed); return () => window.clearInterval(iv); }, [level]);
   const burst = (x: number, y: number, good: boolean) => { const pal = good ? ['#FFC93C', '#3ECF6A', '#fff', '#FF9F1C'] : ['#E63B2E', '#1A1A22', '#9AA3B2', '#fff']; const list: Particle[] = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2 + Math.random(); const d = 40 + Math.random() * 70; return { id: pidRef.current++, x, y, dx: Math.cos(a) * d, dy: Math.sin(a) * d - 36, color: pal[i % pal.length], size: 6 + Math.random() * 8, rot: Math.random() * 300 - 150 }; }); setParticles(p => [...p, ...list]); setTimeout(() => setParticles(p => p.filter(v => !list.some(l => l.id === v.id))), 750); };
-  const whack = (i: number, e: React.MouseEvent<HTMLButtonElement>) => { const s = holes[i]; const wrap = wrapRef.current; const br = e.currentTarget.getBoundingClientRect(); const wr = wrap?.getBoundingClientRect(); const x = wr ? br.left - wr.left + br.width / 2 : br.width / 2; const y = wr ? br.top - wr.top + 46 : 46; setHammer({ x, y, key: Date.now() }); setSquash(i); setTimeout(() => setSquash(null), 240); setTimeout(() => setHammer(null), 330); if (!s) { setMsg('Hụt rồi, không sao!'); return; } setHoles(prev => { const n = [...prev]; n[i] = null; return n; }); if (s.kind === 'hate') { const g = 10; setScore(v => v + g); streakRef.current += 1; setMsg('💥 Đập trúng! +10'); play('pop'); vibrateIt(vibrate, 15); burst(x, y, true); const fid = pidRef.current++; setFloaters(f => [...f, { id: fid, x, y: y - 20, text: `+${g}`, color: '#FFC93C' }]); setTimeout(() => setFloaters(f => f.filter(v => v.id !== fid)), 900); if (streakRef.current >= 3) { setFrenzy(true); setMsg('FRENZY! 🔥 Đập liên tục đi!'); setTimeout(() => setFrenzy(false), 2600); } if ((scoreRef.current + g) % 100 === 0) setLevel(l => l + 1); } else if (s.kind === 'bonus') { setScore(v => v + 15); setMsg('✅ + BONUS • Hồi stress'); play('gold'); burst(x, y, true); } else if (s.kind === 'gold') { setScore(v => v + 25); setMsg('⭐ HIẾM +25!'); play('gold'); burst(x, y, true); } else if (s.kind === 'fake') { setScore(v => Math.max(0, v - 20)); setMsg('⛔ Tiền GIẢ — đừng đập! -20'); play('boom'); setFlashRed(true); setShakeKey(k => k + 1); setTimeout(() => setFlashRed(false), 320); burst(x, y, false); } else { setScore(v => Math.max(0, v - 20)); setMsg('⛔ ĐỪNG ĐẬP người yêu! -20'); play('boom'); setFlashRed(true); setShakeKey(k => k + 1); setTimeout(() => setFlashRed(false), 320); } setBest(b => { const nb = Math.max(b, scoreRef.current + 10); localStorage.setItem('psg_hate_best', String(nb)); return nb; }); };
+  const penalize = (x: number, y: number, text: string) => { setScore(v => Math.max(0, v - 20)); setMsg(text); play('boom'); setFlashRed(true); setShakeKey(k => k + 1); setTimeout(() => setFlashRed(false), 320); burst(x, y, false); vibrateIt(vibrate, 40); };
+  const whack = (i: number, e: React.MouseEvent<HTMLButtonElement>) => { const s = holes[i]; const wrap = wrapRef.current; const br = e.currentTarget.getBoundingClientRect(); const wr = wrap?.getBoundingClientRect(); const x = wr ? br.left - wr.left + br.width / 2 : br.width / 2; const y = wr ? br.top - wr.top + 46 : 46; setHammer({ x, y, key: Date.now() }); setSquash(i); setTimeout(() => setSquash(null), 240); setTimeout(() => setHammer(null), 330); if (!s) { setMsg('Hụt rồi, không sao!'); return; } setHoles(prev => { const n = [...prev]; n[i] = null; return n; }); if (s.kind === 'hate') { const g = 10; setScore(v => v + g); streakRef.current += 1; setMsg('💥 Đập trúng! +10'); play('pop'); vibrateIt(vibrate, 15); burst(x, y, true); const fid = pidRef.current++; setFloaters(f => [...f, { id: fid, x, y: y - 20, text: `+${g}`, color: '#FFC93C' }]); setTimeout(() => setFloaters(f => f.filter(v => v.id !== fid)), 900); if (streakRef.current >= 3) { setFrenzy(true); setMsg('FRENZY! 🔥 Đập liên tục đi!'); setTimeout(() => setFrenzy(false), 2600); } if ((scoreRef.current + g) % 100 === 0) setLevel(l => l + 1); } else if (s.kind === 'bonus') { setScore(v => v + 15); setMsg('✅ + BONUS • Hồi stress'); play('gold'); burst(x, y, true); } else if (s.kind === 'gold') { setScore(v => v + 25); setMsg('⭐ HIẾM +25!'); play('gold'); burst(x, y, true); } else if (s.kind === 'fake') { penalize(x, y, '⛔ Tiền GIẢ — đừng đập! -20'); } else { penalize(x, y, '⛔ ĐỪNG ĐẬP người yêu! -20'); } setBest(b => { const nb = Math.max(b, scoreRef.current + 10); localStorage.setItem('psg_hate_best', String(nb)); return nb; }); };
   return <div>
     <ShortHint text={t(lang, 'hintHate')} />
     <div className="mt-2 flex flex-wrap gap-2"><span className="bg-black/70 px-3 py-2 font-black hud-vw">{t(lang, 'score')}: <span className="score-vw text-[#FFC93C]">{score}</span></span><span className="bg-black/70 px-3 py-2 font-black hud-vw">{t(lang, 'level')}: {level}</span><span className="bg-black/70 px-3 py-2 font-black hud-vw">{t(lang, 'best')}: {best}</span>{frenzy && <span className="frenzy-pulse bg-[#E63B2E] px-3 py-2 font-black">FRENZY 🔥</span>}</div>
     {msg && <p className="mt-2 font-black text-white">{msg}</p>}
     <div ref={wrapRef} key={shakeKey} className={`relative mt-3 ${shakeKey ? 'shake-hard' : ''} ${flashRed ? 'ring-4 ring-[#E63B2E]' : ''}`}>
-      <div className="grid grid-cols-3 gap-3">{holes.map((h, i) => <button key={i} onClick={(e) => whack(i, e)} className={`hit-72 pixel-box relative flex h-[118px] flex-col items-center justify-center overflow-hidden sm:h-[138px] ${h?.kind === 'fake' ? 'bg-[#9AA3B2]' : h?.kind === 'dont' ? 'bg-[#FFD6D6]' : 'bg-[#2A214F]'}`}><span className="absolute bottom-0 h-[18px] w-full bg-[#7A4A21] border-t-4 border-black" /><span className="text-[10px] font-black text-white/50">LỖ {i + 1}</span>{h ? <span className={`hole-pop flex flex-col items-center ${squash === i ? 'whack-squash' : ''}`}><span className="text-[46px] leading-none drop-shadow-[0_4px_0_rgba(0,0,0,.4)]">{h.emoji}</span><span className="mt-1 bg-black/70 px-2 py-0.5 text-xs font-black text-white">{h.label}</span>{h.kind === 'fake' ? <><span className="mt-1 bg-black px-2 py-1 text-[11px] font-black text-white">❌ GIẢ • ĐỪNG ĐẬP</span><span className="text-[26px]">✖️</span></> : null}{h.kind === 'dont' ? <span className="mt-1 bg-[#E63B2E] px-2 py-1 text-[11px] font-black text-white">⛔ ĐỪNG ĐẬP</span> : null}{h.kind === 'bonus' ? <span className="mt-1 bg-[#3ECF6A] px-2 py-1 text-[11px] font-black text-black">✅ + BONUS</span> : null}{h.kind === 'gold' ? <span className="mt-1 bg-[#FFC93C] px-2 py-1 text-[11px] font-black text-black">⭐ HIẾM +25</span> : null}</span> : <span className="text-white/20 text-2xl">•</span>}</button>)}</div>
-      {hammer && <><span className="hammer-hit" style={{ left: hammer.x, top: hammer.y }}>🔨</span><span className="impact-ring" style={{ left: hammer.x, top: hammer.y }} /></>}
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">{holes.map((h, i) => <button key={i} onClick={(e) => whack(i, e)} className="hole-oval" aria-label={`Lỗ ${i + 1}`}>
+        <span className="hole-oval-inner">
+          {h ? <span className={`hole-item ${squash === i ? 'whack-squash' : ''}`}><span className="text-[46px] leading-none drop-shadow-[0_4px_0_rgba(0,0,0,.4)] sm:text-[54px]">{h.emoji}</span><span className="mt-1 bg-black/70 px-2 py-0.5 text-xs font-black text-white">{h.label}</span>{h.kind === 'fake' ? <><span className="mt-1 bg-black px-2 py-1 text-[11px] font-black text-white">❌ GIẢ • ĐỪNG ĐẬP</span><span className="text-[26px]">✖️</span></> : null}{h.kind === 'dont' ? <span className="mt-1 bg-[#E63B2E] px-2 py-1 text-[11px] font-black text-white">⛔ ĐỪNG ĐẬP</span> : null}{h.kind === 'bonus' ? <span className="mt-1 bg-[#3ECF6A] px-2 py-1 text-[11px] font-black text-black">✅ + BONUS</span> : null}{h.kind === 'gold' ? <span className="mt-1 bg-[#FFC93C] px-2 py-1 text-[11px] font-black text-black">⭐ HIẾM +25</span> : null}</span> : <span className="text-white/25 text-2xl">•</span>}
+        </span>
+        <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] font-black text-white/50">LỖ {i + 1}</span>
+      </button>)}</div>
+      {hammer && <><span className="hammer-hit" style={{ left: hammer.x, top: hammer.y }}>🔨</span><span className="impact-ring" style={{ left: hammer.x, top: hammer.y }} /><span className="impact-flash" style={{ left: hammer.x, top: hammer.y }} /></>}
       {particles.map(p => <span key={p.id} className="debris" style={{ left: p.x, top: p.y, width: p.size, height: p.size, background: p.color, border: '2px solid #000', ['--dx' as any]: `${p.dx}px`, ['--dy' as any]: `${p.dy}px`, ['--rot' as any]: `${p.rot}deg` }} />)}
       {floaters.map(f => <span key={f.id} className="floater" style={{ left: f.x, top: f.y, color: f.color, fontSize: 22 }}>{f.text}</span>)}
     </div>
-    <div className="mt-3 flex flex-wrap gap-3 text-sm font-bold"><span className="bg-[#9AA3B2] px-2 py-1 text-black">Tiền Giả: nền XÁM + X đỏ + chữ GIẢ</span><span className="bg-[#FFC93C] px-2 py-1 text-black">Tiền Thật không có trong game này</span></div>
-    <p className="mt-2 text-sm font-bold text-[#c9b8ff]">Thấy ghét là đập: búa bổ xuống, mảnh văng, + điểm bay lên. Đập nhầm Tiền Giả / Người Yêu: màn hình rung + đỏ, -20. Phân biệt bằng icon + chữ, không chỉ màu.</p>
+    <p className="mt-3 text-sm font-bold text-[#c9b8ff]">Thấy ghét là đập • Tim / trà sữa = bonus • Tiền giả / người yêu thì đừng đập — đập nhầm trừ 20 điểm + rung đỏ.</p>
   </div>;
 }
 
-// ---------- GAME 3: FLY / SHOOT - ACTION (canvas) ----------
+
+// ---------- GAME 3: FLY - TU BAN, BAY EM ----------
+type FlyPhase = 'idle' | 'playing' | 'paused' | 'over';
+type FlyEnt = { x: number; y: number; w: number; h: number; vx: number; vy: number; emoji: string; hp: number; kind: string; t: number };
+type FlyParticle = { x: number; y: number; vx: number; vy: number; life: number; color: string; size: number };
 function FlyGame({ play, lang, vibrate }: { play: (k: string) => void; lang: Lang; vibrate: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [phase, setPhase] = useState<'idle' | 'playing' | 'paused' | 'over'>('idle');
-  const [relax, setRelax] = useState(true); const [oneHand, setOneHand] = useState(false); const [stormOn, setStormOn] = useState(true); const [autoShoot, setAutoShoot] = useState(true);
-  const [hud, setHud] = useState({ score: 0, dist: 0, hearts: 3, kills: 0, stars: 0 }); const [best, setBest] = useState(() => Number(localStorage.getItem('psg_fly_best') || 0));
-  const stateRef = useRef<any>(null); const holdingRef = useRef(false); const phaseRef = useRef(phase); phaseRef.current = phase; const relaxRef = useRef(relax); relaxRef.current = relax; const oneHandRef = useRef(oneHand); oneHandRef.current = oneHand; const autoRef = useRef(autoShoot); autoRef.current = autoShoot; const stormRef = useRef(stormOn); stormRef.current = stormOn;
-  const start = () => { const c = canvasRef.current; if (!c) return; stateRef.current = { y: 200, vy: 0, score: 0, dist: 0, hearts: 3, bullets: [], ents: [], parts: [], pops: [], t: 0, shootCd: 0, spawnT: 0, shake: 0, flash: 0, bolt: null as any, cloudX: 0, hillX: 0, flap: 0, bossHp: 0 }; setHud({ score: 0, dist: 0, hearts: 3, kills: 0, stars: 0 }); setPhase('playing'); };
-  const shoot = () => { const s = stateRef.current; if (!s || phaseRef.current !== 'playing') return; s.bullets.push({ x: 168, y: s.y, vx: 560 }); play('pop'); };
-  useEffect(() => { if (phase !== 'playing') return; let raf = 0; let last = performance.now(); const loop = (now: number) => { const dt = Math.min(0.033, (now - last) / 1000); last = now; const c = canvasRef.current; if (!c) { raf = requestAnimationFrame(loop); return; } const ctx = c.getContext('2d'); if (!ctx) return; const s = stateRef.current; if (!s) return; const W = c.width, H = c.height; s.t += dt; s.flap += dt * 6; const speed = Math.min(2.1, 1 + s.dist / 900); const baseV = (relaxRef.current ? 165 : 210) * speed; s.dist += baseV * dt * 0.12; // physics - gentle, no dizziness
-    if (oneHandRef.current) { s.y += Math.sin(s.t * 2.2) * 42 * dt; s.vy = 0; } else if (holdingRef.current) { s.vy -= 820 * dt; } else { s.vy += 520 * dt; } s.vy = Math.max(-260, Math.min(300, s.vy)); s.y += s.vy * dt; s.y = Math.max(36, Math.min(H - 42, s.y));
-    s.shootCd -= dt; if (autoRef.current && s.shootCd <= 0) { s.bullets.push({ x: 168, y: s.y, vx: 560 }); s.shootCd = 0.38; }
-    s.spawnT -= dt; if (s.spawnT <= 0) { s.spawnT = relaxRef.current ? 0.95 : 0.72; const roll = Math.random(); const y = 56 + Math.random() * (H - 110); if (!relaxRef.current && s.dist > 55 && s.bossHp <= 0 && Math.random() < 0.08) { s.ents.push({ kind: 'boss', mk: '🐲', x: W + 90, y: H / 2, hp: 6, vx: 65 }); s.bossHp = 6; } else if (roll < 0.32) { const mks = ['🐦', '🦇', '👻', '🐲']; s.ents.push({ kind: 'monster', mk: mks[Math.floor(Math.random() * mks.length)], x: W + 40, y, hp: 1, vx: baseV + 30 }); } else if (roll < 0.48) { s.ents.push({ kind: 'star', mk: '⭐', x: W + 40, y, hp: 1, vx: baseV }); } else if (roll < 0.58) { s.ents.push({ kind: 'heart', mk: '❤️', x: W + 40, y, hp: 1, vx: baseV }); } else if (!relaxRef.current && roll < 0.76) { s.ents.push({ kind: 'trap', mk: '💣', x: W + 40, y, hp: 1, vx: baseV + 10 }); } else if (!relaxRef.current && roll < 0.82) { s.ents.push({ kind: 'trap', mk: '⚡', x: W + 40, y, hp: 1, vx: baseV + 10 }); } }
-    // bullets
-    s.bullets.forEach((b: any) => { b.x += b.vx * dt; b.trail = (b.trail || 0) + dt; });
-    s.bullets = s.bullets.filter((b: any) => b.x < W + 30);
-    // lightning
-    if (stormRef.current && !relaxRef.current && Math.random() < 0.006) { s.bolt = { x: 120 + Math.random() * (W - 200), life: 0.28 }; s.flash = 0.22; play('boom'); }
-    if (s.bolt) { s.bolt.life -= dt; if (s.bolt.life <= 0) s.bolt = null; } if (s.flash > 0) s.flash -= dt;
-    // collisions bullets vs ents
-    s.bullets.forEach((b: any) => { s.ents.forEach((e: any) => { if (e.hp <= 0) return; const dx = Math.abs(b.x - e.x), dy = Math.abs(b.y - e.y); const hitR = e.kind === 'boss' ? 58 : 30; if (dx < hitR && dy < 30) { b.x = W + 99; if (e.kind === 'monster' || e.kind === 'boss') { e.hp -= 1; for (let i = 0; i < 12; i++) s.parts.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 260, vy: (Math.random() - 0.5) * 260 - 40, life: 0.55, color: ['#FFC93C', '#E63B2E', '#fff', '#8B5CF6'][i % 4], size: 5 + Math.random() * 7 }); if (e.hp <= 0) { s.score += e.kind === 'boss' ? 150 : 20; s.kills = (s.kills || 0) + 1; s.pops.push({ x: e.x, y: e.y - 18, text: e.kind === 'boss' ? '+150 BOSS!' : '+20', life: 0.9 }); s.shake = 6; play('boom'); if (e.kind === 'boss') s.bossHp = 0; } else { s.pops.push({ x: e.x, y: e.y - 14, text: `BOSS HP ${e.hp}`, life: 0.6 }); play('pop'); } } else if (e.kind === 'star') { e.hp = 0; s.score += 25; s.stars = (s.stars || 0) + 1; s.pops.push({ x: e.x, y: e.y - 12, text: '+25 ⭐', life: 0.8 }); play('gold'); } else if (e.kind === 'heart') { e.hp = 0; s.hearts = Math.min(5, s.hearts + 1); s.score += 15; s.pops.push({ x: e.x, y: e.y - 12, text: '+1 ♥', life: 0.8 }); play('gold'); } } }); });
-    s.ents.forEach((e: any) => { e.x -= e.vx * dt; if (e.kind === 'boss') e.y += Math.sin(s.t * 2) * 28 * dt; });
-    // player vs ents - fair hitbox 26px
-    s.ents.forEach((e: any) => { if (e.hp <= 0) return; const dx = Math.abs(e.x - 122), dy = Math.abs(e.y - s.y); const r = e.kind === 'boss' ? 52 : 27; if (dx < r && dy < 26) { if (e.kind === 'star') { e.hp = 0; s.score += 25; s.stars = (s.stars || 0) + 1; s.pops.push({ x: e.x, y: e.y - 12, text: '+25 ⭐', life: 0.8 }); play('gold'); } else if (e.kind === 'heart') { e.hp = 0; s.hearts = Math.min(5, s.hearts + 1); s.score += 15; play('gold'); } else { e.hp = 0; s.hearts -= 1; s.shake = 10; s.flash = 0.18; play('boom'); vibrateIt(vibrate, 40); for (let i = 0; i < 14; i++) s.parts.push({ x: 122, y: s.y, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 300, life: 0.6, color: '#E63B2E', size: 6 }); } } });
-    s.ents = s.ents.filter((e: any) => e.x > -80 && e.hp > 0);
-    // particles
-    s.parts.forEach((p: any) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt; }); s.parts = s.parts.filter((p: any) => p.life > 0);
-    s.pops.forEach((p: any) => { p.y -= 42 * dt; p.life -= dt; }); s.pops = s.pops.filter((p: any) => p.life > 0);
-    if (s.shake > 0) s.shake -= 28 * dt; if (s.shake < 0) s.shake = 0;
-    // DRAW
-    ctx.save(); if (s.shake > 0) ctx.translate((Math.random() - 0.5) * s.shake, (Math.random() - 0.5) * s.shake);
-    const grd = ctx.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#7ED0FF'); grd.addColorStop(0.6, '#C9ECFF'); grd.addColorStop(1, '#E8F9FF'); ctx.fillStyle = grd; ctx.fillRect(-20, -20, W + 40, H + 40);
-    // parallax hills + clouds
-    s.cloudX = (s.cloudX || 0) + baseV * dt * 0.22; s.hillX = (s.hillX || 0) + baseV * dt * 0.45;
-    ctx.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 4; i++) { const cx = ((i * 260 - s.cloudX) % (W + 200) + W + 200) % (W + 200) - 100; ctx.font = 'bold 34px sans-serif'; ctx.fillText('☁️', cx, 52 + (i % 2) * 58); }
-    ctx.fillStyle = '#8FD694'; for (let i = 0; i < 6; i++) { const hx = ((i * 210 - s.hillX) % (W + 200) + W + 200) % (W + 200) - 100; ctx.beginPath(); ctx.moveTo(hx, H); ctx.lineTo(hx + 90, H - 72); ctx.lineTo(hx + 180, H); ctx.closePath(); ctx.fill(); }
-    ctx.fillStyle = '#3ECF6A'; ctx.fillRect(-20, H - 18, W + 40, 18);
-    // entities with flap/wobble
-    s.ents.forEach((e: any) => { const wob = Math.sin(s.t * 6 + e.x * 0.02) * 4; ctx.save(); ctx.translate(e.x, e.y + wob); if (e.kind === 'boss') { ctx.font = '72px sans-serif'; ctx.fillText(e.mk, -36, 26); ctx.fillStyle = '#000'; ctx.fillRect(-36, -52, 72, 10); ctx.fillStyle = '#E63B2E'; ctx.fillRect(-36, -52, 72 * Math.max(0, e.hp / 6), 10); ctx.font = 'bold 11px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('BOSS 🐲', -22, -58); } else { ctx.font = e.kind === 'star' || e.kind === 'heart' ? '34px sans-serif' : '34px sans-serif'; ctx.fillText(e.mk, -17, 12); if (e.kind === 'trap') { ctx.font = 'bold 11px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('BẪY', -13, 30); ctx.strokeStyle = '#E63B2E'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke(); } if (e.kind === 'star') { ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#000'; ctx.fillText('+25', -10, 28); } } ctx.restore(); });
-    // bullets with trail
-    s.bullets.forEach((b: any) => { ctx.fillStyle = 'rgba(255,201,60,.35)'; ctx.fillRect(b.x - 22, b.y - 3, 22, 6); ctx.fillStyle = '#FFC93C'; ctx.fillRect(b.x, b.y - 4, 20, 8); ctx.fillStyle = '#000'; ctx.fillRect(b.x + 15, b.y - 2, 5, 4); ctx.fillStyle = '#fff'; ctx.fillRect(b.x + 2, b.y - 2, 5, 4); });
-    // player - engine particles + hero
-    for (let i = 0; i < 2; i++) s.parts.push({ x: 88, y: s.y + (Math.random() - 0.5) * 14, vx: -180 - Math.random() * 80, vy: (Math.random() - 0.5) * 60, life: 0.32, color: '#FFC93C', size: 4 + Math.random() * 4 });
-    s.parts.forEach((p: any) => { ctx.fillStyle = p.color; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); });
-    ctx.save(); ctx.translate(122, s.y); ctx.rotate(Math.max(-0.22, Math.min(0.28, s.vy / 900))); const flapScale = 1 + Math.sin(s.flap) * 0.08; ctx.scale(1, flapScale); ctx.font = '46px sans-serif'; ctx.fillText('🦸', -23, 18); ctx.restore();
-    // pops
-    s.pops.forEach((p: any) => { ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.strokeText(p.text, p.x - 22, p.y); ctx.fillText(p.text, p.x - 22, p.y); });
-    // lightning bolt
-    if (s.bolt) { ctx.strokeStyle = '#FFF200'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(s.bolt.x, 0); ctx.lineTo(s.bolt.x + 18, 90); ctx.lineTo(s.bolt.x - 10, 92); ctx.lineTo(s.bolt.x + 22, 190); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(-20, -20, W + 40, H + 40); }
-    if (s.flash > 0) { ctx.fillStyle = `rgba(230,59,46,${Math.max(0, s.flash)})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
-    ctx.restore();
-    ctx.fillStyle = 'rgba(0,0,0,0.62)'; ctx.fillRect(10, 10, 300, 30); ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(`ĐIỂM ${s.score}  ♥ ${s.hearts}  ⭐ ${s.stars || 0}  • ${Math.floor(s.dist)}m`, 16, 30);
-    setHud({ score: s.score, dist: Math.floor(s.dist), hearts: s.hearts, kills: s.kills || 0, stars: s.stars || 0 });
-    if (s.hearts <= 0) { setPhase('over'); setBest(b => { const nb = Math.max(b, s.score); localStorage.setItem('psg_fly_best', String(nb)); return nb; }); return; }
-    raf = requestAnimationFrame(loop); };
+  const [phase, setPhase] = useState<FlyPhase>('idle');
+  const [relax, setRelax] = useState(false);
+  const [stormOn, setStormOn] = useState(true);
+  const [best, setBest] = useState(() => Number(localStorage.getItem('psg_fly_best') || 0));
+  const [hud, setHud] = useState({ score: 0, dist: 0, hearts: 3, kills: 0, stars: 0 });
+  const phaseRef = useRef<FlyPhase>('idle'); phaseRef.current = phase;
+  const relaxRef = useRef(false); relaxRef.current = relax;
+  const stormRef = useRef(true); stormRef.current = stormOn;
+  const holdingRef = useRef<'up' | 'down' | null>(null);
+  const keysRef = useRef<Record<string, boolean>>({});
+  const g = useRef({ y: 210, vy: 0, score: 0, dist: 0, hearts: 3, kills: 0, stars: 0, shootCd: 0, spawnCd: 0, boss: null as null | FlyEnt, bossCd: 0, flash: 0, shake: 0, time: 0, clouds: [] as { x: number; y: number; s: number; v: number }[], bullets: [] as FlyEnt[], foes: [] as FlyEnt[], pickups: [] as FlyEnt[], traps: [] as FlyEnt[], parts: [] as FlyParticle[], lightning: 0, bossWarn: false });
+  useEffect(() => { const dn = (e: KeyboardEvent) => { keysRef.current[e.key] = true; if (['ArrowUp', 'ArrowDown', ' '].includes(e.key)) e.preventDefault(); }; const up = (e: KeyboardEvent) => { keysRef.current[e.key] = false; }; window.addEventListener('keydown', dn); window.addEventListener('keyup', up); return () => { window.removeEventListener('keydown', dn); window.removeEventListener('keyup', up); }; }, []);
+  const start = () => { const s = g.current; s.y = 210; s.vy = 0; s.score = 0; s.dist = 0; s.hearts = 3; s.kills = 0; s.stars = 0; s.shootCd = 0; s.spawnCd = 0; s.boss = null; s.bossCd = 0; s.flash = 0; s.shake = 0; s.time = 0; s.bullets = []; s.foes = []; s.pickups = []; s.traps = []; s.parts = []; s.lightning = 0; s.bossWarn = false; s.clouds = Array.from({ length: 10 }, (_, i) => ({ x: i * 90, y: 20 + Math.random() * 340, s: 0.6 + Math.random() * 1.2, v: 0.4 + Math.random() * 0.8 })); setHud({ score: 0, dist: 0, hearts: 3, kills: 0, stars: 0 }); setPhase('playing'); };
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    let raf = 0; let last = performance.now();
+    const explode = (x: number, y: number, colors: string[]) => { for (let i = 0; i < 22; i++) { const a = Math.random() * Math.PI * 2; const d = 40 + Math.random() * 110; g.current.parts.push({ x, y, vx: Math.cos(a) * d, vy: Math.sin(a) * d - 40, life: 0.6 + Math.random() * 0.4, color: colors[i % colors.length], size: 5 + Math.random() * 9 }); } };
+    const loop = (now: number) => {
+      if (phaseRef.current !== 'playing') return;
+      const dt = Math.min(0.033, (now - last) / 1000); last = now; const s = g.current; s.time += dt; s.dist += dt * 28;
+      // Dieu khien: giu chuot / nut / phim = len, tha = roi. Hero luon dung thang.
+      const up = holdingRef.current === 'up' || keysRef.current['ArrowUp'] || keysRef.current['w'] || keysRef.current['W'] || keysRef.current[' '];
+      const down = holdingRef.current === 'down' || keysRef.current['ArrowDown'] || keysRef.current['s'] || keysRef.current['S'];
+      if (up) s.vy -= 620 * dt; else if (down) s.vy += 620 * dt; else s.vy += 340 * dt;
+      s.vy = Math.max(-260, Math.min(300, s.vy)); s.y += s.vy * dt;
+      if (s.y < 30) { s.y = 30; s.vy = Math.max(0, s.vy); } if (s.y > 390) { s.y = 390; s.vy = Math.min(0, s.vy); }
+      // Tu ban luon, khong can nut ban
+      s.shootCd -= dt; if (s.shootCd <= 0) { s.shootCd = 0.38; s.bullets.push({ x: 118, y: s.y, w: 18, h: 8, vx: 520, vy: 0, emoji: '🔥', hp: 1, kind: 'bullet', t: 0 }); play('pop'); }
+      s.spawnCd -= dt; if (s.spawnCd <= 0) { s.spawnCd = relaxRef.current ? 1.1 : 0.85; const r = Math.random(); const y = 40 + Math.random() * 320; if (r < 0.45) s.foes.push({ x: 850, y, w: 40, h: 40, vx: -(150 + Math.random() * 80), vy: 0, emoji: r < 0.22 ? '👹' : '👾', hp: 1, kind: 'foe', t: 0 }); else if (r < 0.68) s.pickups.push({ x: 850, y, w: 30, h: 30, vx: -170, vy: 0, emoji: r < 0.55 ? '⭐' : '❤️', hp: 1, kind: r < 0.55 ? 'star' : 'heart', t: 0 }); else if (!relaxRef.current && r < 0.88) s.traps.push({ x: 850, y, w: 34, h: 34, vx: -200, vy: 0, emoji: '💣', hp: 1, kind: 'trap', t: 0 }); }
+      if (!relaxRef.current && !s.boss && s.kills >= 8) { s.boss = { x: 780, y: 160, w: 72, h: 72, vx: -30, vy: 40, emoji: '🐲', hp: 6, kind: 'boss', t: 0 }; s.bossWarn = true; }
+      if (s.boss) { const b = s.boss; b.t += dt; b.x += Math.sin(b.t) * 12 * dt; b.y = 160 + Math.sin(b.t * 1.4) * 90; if (b.hp <= 0) { explode(b.x, b.y, ['#E63B2E', '#FFC93C', '#fff', '#3ECF6A']); s.score += 150; s.kills += 1; s.boss = null; play('boom'); vibrateIt(true, 40); } }
+      // Sấm (chỉ khi không thư giãn)
+      if (stormRef.current && !relaxRef.current && Math.random() < 0.006) { s.lightning = 0.22; s.flash = 0.18; play('boom'); }
+      if (s.lightning > 0) s.lightning -= dt; if (s.flash > 0) s.flash -= dt; if (s.shake > 0) s.shake -= dt;
+      const move = (a: FlyEnt[]) => { for (const e of a) { e.x += e.vx * dt; e.y += (e.vy || 0) * dt; e.t += dt; } return a.filter(e => e.x > -80 && e.x < 900); };
+      s.bullets = move(s.bullets); s.foes = move(s.foes); s.pickups = move(s.pickups); s.traps = move(s.traps);
+      for (const c of s.clouds) { c.x -= (22 + c.v * 40) * dt; if (c.x < -120) { c.x = 860; c.y = 20 + Math.random() * 340; } }
+      // Dan trung quai / boss
+      for (const b of s.bullets) { for (const f of s.foes) { if (Math.abs(b.x - f.x) < 36 && Math.abs(b.y - f.y) < 34) { b.x = -999; f.hp = 0; s.score += 20; s.kills += 1; explode(f.x, f.y, ['#FFC93C', '#E63B2E', '#fff']); play('boom'); } } if (s.boss && Math.abs(b.x - s.boss.x) < 58 && Math.abs(b.y - s.boss.y) < 52) { b.x = -999; s.boss.hp -= 1; s.score += 15; explode(b.x, s.boss.y, ['#FFC93C', '#fff']); s.shake = 0.15; play('boom'); } }
+      s.bullets = s.bullets.filter(b => b.x > -50); s.foes = s.foes.filter(f => f.hp > 0);
+      const hx = 84; const overlap = (e: FlyEnt, pad: number) => Math.abs(e.x - hx) < 34 + pad && Math.abs(e.y - s.y) < 32 + pad;
+      for (const f of s.foes) if (overlap(f, 0)) { f.hp = 0; if (!relaxRef.current) { s.hearts -= 1; s.shake = 0.25; play('boom'); vibrateIt(true, 50); } explode(f.x, s.y, ['#E63B2E', '#fff']); }
+      s.foes = s.foes.filter(f => f.hp > 0);
+      for (const pItem of s.pickups) if (overlap(pItem, 6)) { pItem.x = -999; if (pItem.kind === 'star') { s.score += 25; s.stars += 1; } else { s.hearts = Math.min(5, s.hearts + 1); } play('gold'); }
+      s.pickups = s.pickups.filter(e => e.x > -50);
+      for (const tr of s.traps) if (overlap(tr, 0)) { tr.x = -999; s.hearts -= 1; s.shake = 0.25; s.flash = 0.15; play('boom'); vibrateIt(true, 50); }
+      s.traps = s.traps.filter(e => e.x > -50);
+      if (s.boss && overlap(s.boss, 10) && !relaxRef.current) { s.hearts -= 1; s.shake = 0.3; s.boss.x += 60; play('boom'); }
+      for (const pt of s.parts) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 260 * dt; pt.life -= dt; } s.parts = s.parts.filter(p => p.life > 0);
+      setHud(prev => (prev.score === s.score && prev.dist === Math.floor(s.dist) && prev.hearts === s.hearts && prev.kills === s.kills && prev.stars === s.stars ? prev : { score: s.score, dist: Math.floor(s.dist), hearts: s.hearts, kills: s.kills, stars: s.stars }));
+      if (s.hearts <= 0) { setPhase('over'); setBest(b => { const nb = Math.max(b, s.score); localStorage.setItem('psg_fly_best', String(nb)); return nb; }); return; }
+      // Ve
+      const cv = canvasRef.current; if (cv) { const ctx = cv.getContext('2d'); if (ctx) { ctx.save(); if (s.shake > 0) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); const grad = ctx.createLinearGradient(0, 0, 0, 420); grad.addColorStop(0, '#7ED0FF'); grad.addColorStop(1, '#CDEFFF'); ctx.fillStyle = grad; ctx.fillRect(-10, -10, 860, 440); ctx.fillStyle = 'rgba(255,255,255,.85)'; for (const c of s.clouds) { ctx.beginPath(); ctx.ellipse(c.x, c.y, 52 * c.s, 20 * c.s, 0, 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = '#5BAE4A'; ctx.fillRect(-10, 392, 860, 36); ctx.fillStyle = '#8A5A2B'; ctx.fillRect(-10, 408, 860, 20); if (s.flash > 0) { ctx.fillStyle = `rgba(255,255,190,${Math.min(0.7, s.flash * 3)})`; ctx.fillRect(-10, -10, 860, 440); } if (s.lightning > 0) { ctx.strokeStyle = '#FFF6A0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(420, 0); ctx.lineTo(400, 110); ctx.lineTo(430, 110); ctx.lineTo(405, 220); ctx.stroke(); }
+        // Hero DUNG THANG: chi rotate toi da +-0.1 rad
+        const rot = Math.max(-0.1, Math.min(0.1, s.vy * 0.00035)); ctx.save(); ctx.translate(hx, s.y); ctx.rotate(rot); ctx.font = '44px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🦸', 0, 0); ctx.restore();
+        for (const b of s.bullets) { ctx.fillStyle = 'rgba(255,159,28,.55)'; ctx.beginPath(); ctx.arc(b.x - 14, b.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#FFD93C'; ctx.beginPath(); ctx.arc(b.x - 6, b.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(b.x, b.y - 3, 16, 6); }
+        for (const f of s.foes) { ctx.font = '38px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f.emoji, f.x, f.y); }
+        for (const pItem of s.pickups) { ctx.font = '30px serif'; ctx.fillText(pItem.emoji, pItem.x, pItem.y); }
+        for (const tr of s.traps) { ctx.font = '32px serif'; ctx.fillText(tr.emoji, tr.x, tr.y); }
+        if (s.boss) { ctx.font = '68px serif'; ctx.fillText('🐲', s.boss.x, s.boss.y); ctx.fillStyle = '#000'; ctx.fillRect(s.boss.x - 40, s.boss.y - 58, 80, 10); ctx.fillStyle = '#E63B2E'; ctx.fillRect(s.boss.x - 40, s.boss.y - 58, 80 * Math.max(0, s.boss.hp / 6), 10); ctx.fillStyle = '#000'; ctx.font = 'bold 13px sans-serif'; ctx.fillText(`BOSS RỒNG ${Math.max(0, s.boss.hp)}/6 HP`, s.boss.x, s.boss.y - 68); }
+        for (const pt of s.parts) { ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, pt.size, pt.size); }
+        ctx.fillStyle = '#000'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(`ĐIỂM ${s.score}   ♥ ${s.hearts}   ⭐ ${s.stars}`, 12, 24); ctx.textAlign = 'right'; ctx.fillText(`${Math.floor(s.dist)}m`, 828, 24); ctx.restore(); } }
+      raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf); }, [phase]);
-  const holdStart = () => { holdingRef.current = true; if (oneHandRef.current) shoot(); }; const holdEnd = () => { holdingRef.current = false; };
+  const bindHold = (dir: 'up' | 'down') => ({ onPointerDown: (e: React.PointerEvent) => { e.preventDefault(); holdingRef.current = dir; }, onPointerUp: () => { holdingRef.current = null; }, onPointerLeave: () => { holdingRef.current = null; }, onPointerCancel: () => { holdingRef.current = null; } });
   return <div>
-    <ShortHint text={t(lang, 'hintFly')} />
+    <ShortHint text="Giữ chuột / giữ nút / giữ phím ↑ để bay lên • Thả = rơi • Tự bắn luôn, không cần bấm bắn" />
     <div className="mt-2 flex flex-wrap gap-2">
-      <button onClick={() => { setRelax(v => !v); }} className={`pixel-btn px-3 py-2 text-xs font-black ${relax ? 'bg-[#3ECF6A] text-black' : 'bg-white text-black'}`}>{relax ? t(lang, 'relaxOn') : t(lang, 'relaxOff')}</button>
-      <button onClick={() => setOneHand(v => !v)} className={`pixel-btn px-3 py-2 text-xs font-black ${oneHand ? 'bg-[#8B5CF6] text-white' : 'bg-white text-black'}`}>{oneHand ? t(lang, 'oneHandOn') : '1 TAY: BẬT 1 TAY'}</button>
+      <button onClick={() => setRelax(v => !v)} className={`pixel-btn px-3 py-2 text-xs font-black ${relax ? 'bg-[#3ECF6A] text-black' : 'bg-white text-black'}`}>{relax ? t(lang, 'relaxOn') : t(lang, 'relaxOff')}</button>
       <button onClick={() => setStormOn(v => !v)} className="pixel-btn bg-white px-3 py-2 text-xs font-black text-black">{stormOn ? t(lang, 'stormOn') : t(lang, 'stormOff')}</button>
-      <button onClick={() => setAutoShoot(v => !v)} className="pixel-btn bg-white px-3 py-2 text-xs font-black text-black">{autoShoot ? t(lang, 'autoShoot') : t(lang, 'autoShootOff')}</button>
+      <button className="pixel-btn bg-white px-3 py-2 text-xs font-black text-black">⚡ Tự bắn: Bật • Không cần nút bắn</button>
       {phase === 'playing' ? <button onClick={() => setPhase('paused')} className="pixel-btn bg-[#FFC93C] px-3 py-2 text-xs font-black text-black">{t(lang, 'pause')}</button> : null}
     </div>
-    <p className="mt-2 text-sm font-bold text-white">⚡ Có sấm sét + Boss Rồng 🐲 (khi tắt Thư Giãn) • Đạn có vệt lửa • Nổ văng mảnh pixel • Bay êm, không chóng mặt. Thư Giãn BẬT = không boss, không sấm, không bẫy.</p>
+    <p className="mt-2 text-sm font-bold text-white">⚡ Có sấm sét + Boss Rồng 🐲 6 HP (khi tắt Thư Giãn) • Đạn có vệt lửa • Nổ văng mảnh pixel • Bay êm, không chóng mặt. Thư Giãn BẬT = không boss, không sấm, không bẫy.</p>
     <div className="relative mt-3 border-4 border-black bg-[#7ED0FF]">
-      <canvas ref={canvasRef} width={840} height={420} className="block w-full" style={{ aspectRatio: '2 / 1' }} />
-      {phase === 'idle' && <div className="absolute inset-0 flex items-center justify-center bg-black/30 p-4"><div className="pop-in w-full max-w-[480px] border-4 border-black bg-[#FFFEF2] p-5 text-center text-black"><div className="text-[56px]">🦸</div><h3 className="font-pixel mt-2 text-[12px]">{t(lang, 'g3Title')}</h3><p className="mt-2 text-sm font-bold">Siêu nhân bay, bắn laser hạ quái và né bẫy. Nhặt sao +25, tim +1 tim. Đụng bẫy chỉ mất 1 tim. Boss Rồng 6 HP = +150!</p><button onClick={start} className="pixel-btn mt-4 w-full bg-[#3ECF6A] py-4 font-pixel text-[11px] text-black">▶ {t(lang, 'startFly')}</button></div></div>}
+      <canvas ref={canvasRef} width={840} height={420} className="block w-full touch-none select-none" style={{ aspectRatio: '2 / 1' }} onPointerDown={(e) => { e.preventDefault(); holdingRef.current = 'up'; }} onPointerUp={() => { holdingRef.current = null; }} onPointerLeave={() => { holdingRef.current = null; }} onPointerCancel={() => { holdingRef.current = null; }} />
+      {phase === 'idle' && <div className="absolute inset-0 flex items-center justify-center bg-black/30 p-4"><div className="pop-in w-full max-w-[480px] border-4 border-black bg-[#FFFEF2] p-5 text-center text-black"><div className="text-[56px]">🦸</div><h3 className="font-pixel mt-2 text-[12px]">{t(lang, 'g3Title')}</h3><p className="mt-2 text-sm font-bold">Siêu nhân bay, tự bắn laser hạ quái và né bẫy. Nhặt sao +25, tim +1 tim. Đụng bẫy chỉ mất 1 tim. Boss Rồng 6 HP = +150!</p><button onClick={start} className="pixel-btn mt-4 w-full bg-[#3ECF6A] py-4 font-pixel text-[11px] text-black">▶ {t(lang, 'startFly')}</button></div></div>}
       {phase === 'paused' && <div className="absolute inset-0 flex items-center justify-center bg-black/50"><div className="pop-in border-4 border-black bg-white p-5 text-center text-black"><p className="font-pixel text-[12px]">Tạm dừng</p><button onClick={() => setPhase('playing')} className="pixel-btn mt-3 w-full bg-[#3ECF6A] py-3 font-black">{t(lang, 'resume')}</button></div></div>}
       {phase === 'over' && <div className="absolute inset-0 flex items-center justify-center bg-black/40"><div className="pop-in border-4 border-black bg-white p-5 text-center text-black"><div className="text-[44px]">❤️</div><p className="font-pixel mt-2 text-[12px]">{t(lang, 'gameOver')}</p><p className="mt-2 font-bold">{t(lang, 'gameOverDesc')} Điểm: {hud.score}</p><button onClick={start} className="pixel-btn mt-3 w-full bg-[#FFC93C] py-3 font-black">{t(lang, 'replay')}</button></div></div>}
     </div>
     <div className="mt-3 flex flex-wrap gap-2">
-      <button onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} className="pixel-btn min-h-[84px] flex-1 bg-[#2E6BFF] px-4 py-4 font-pixel text-[12px] text-white">⬆️ {oneHand ? t(lang, 'flyShoot') : 'GIỮ ĐỂ BAY'}</button>
-      <button onClick={shoot} className="pixel-btn min-h-[84px] flex-1 bg-[#E63B2E] px-4 py-4 font-pixel text-[12px] text-white">💥 {t(lang, 'shoot')}</button>
+      <button {...bindHold('up')} className="fly-btn pixel-btn min-h-[84px] flex-1 bg-[#2E6BFF] px-4 py-4 font-pixel text-[12px] text-white">▲ BAY LÊN</button>
+      <button {...bindHold('down')} className="fly-btn pixel-btn min-h-[84px] flex-1 bg-[#FF9F1C] px-4 py-4 font-pixel text-[12px] text-black">▼ HẠ XUỐNG</button>
     </div>
     <p className="mt-2 text-sm font-bold text-white">Điểm: {hud.score} • {t(lang, 'best')}: {best} • {t(lang, 'distance')}: {hud.dist}m • Hạ quái: {hud.kills} • Tim: ♥ {hud.hearts} + số, không chỉ màu • Sao: +25 có chữ</p>
   </div>;
 }
+
 
 // ---------- APP ----------
 export default function App() {
@@ -270,12 +336,12 @@ export default function App() {
         <p className="mx-auto mt-3 max-w-[680px] text-sm font-black text-[#FFC93C]">🔨 Búa bổ xuống • 💥 Nổ văng 18 mảnh pixel • 📳 Rung màn hình • ⚡ Sấm sét • 🐲 Boss Rồng — đập là đã tay, không còn tĩnh như trước.</p>
       </section>
       <section className="grid gap-4 md:grid-cols-3">
-        <article className="game-card pop-in"><div className="game-card-head" style={{ background: "#E63B2E" }}><span className="game-card-icon floaty">🔨</span></div><div className="game-card-body"><h2 className="font-pixel text-[13px] text-white">01 • {t(lang, 'g1Title')}</h2><p className="mt-2 flex-1 text-sm font-bold text-[#d9cfff]">{t(lang, 'g1Desc')}</p><p className="text-xs font-black text-[#FFC93C]">{t(lang, 'best')}: {roomBest} • {t(lang, 'g1Tag')}</p><button onClick={() => setScreen('room')} className="pixel-btn mt-3 w-full bg-[#FFC93C] py-3 font-black text-black">{t(lang, 'playNow')} →</button></div></article>
-        <article className="game-card pop-in"><div className="game-card-head" style={{ background: "#FFC93C" }}><span className="game-card-icon floaty">😤</span></div><div className="game-card-body"><h2 className="font-pixel text-[13px] text-white">02 • {t(lang, 'g2Title')}</h2><p className="mt-2 flex-1 text-sm font-bold text-[#d9cfff]">{t(lang, 'g2Desc')}</p><p className="text-xs font-black text-[#FFC93C]">{t(lang, 'best')}: {hateBest} • {t(lang, 'g2Tag')}</p><button onClick={() => setScreen('hate')} className="pixel-btn mt-3 w-full bg-[#FFC93C] py-3 font-black text-black">{t(lang, 'playNow')} →</button></div></article>
-        <article className="game-card pop-in"><div className="game-card-head" style={{ background: "#3ECF6A" }}><span className="game-card-icon floaty">🦸</span></div><div className="game-card-body"><h2 className="font-pixel text-[13px] text-white">03 • {t(lang, 'g3Title')}</h2><p className="mt-2 flex-1 text-sm font-bold text-[#d9cfff]">{t(lang, 'g3Desc')}</p><p className="text-xs font-black text-[#FFC93C]">{t(lang, 'best')}: {flyBest} • {t(lang, 'g3Tag')}</p><button onClick={() => setScreen('fly')} className="pixel-btn mt-3 w-full bg-[#3ECF6A] py-3 font-black text-black">{t(lang, 'playNow')} →</button></div></article>
+        <article className="game-card pop-in"><div className="game-card-head" style={{ background: "#E63B2E" }}><span className="game-card-icon floaty">🔨</span></div><div className="game-card-body"><h2 className="font-pixel text-[13px] text-white">01 • {t(lang, 'g1Title')}</h2><p className="mt-2 flex-1 text-sm font-bold text-[#d9cfff]">4 phòng thật: Phòng khách (TV, Sofa), Bếp (Nồi, Tủ lạnh), Phòng tắm (Gương, Bồn cầu), Phòng ngủ (Giường, Tủ). Đồ chia zone tường / sàn, emoji to + bóng đổ. Nút ĐỔI PHÒNG NGẪU NHIÊN + 4 nút chọn phòng. Đồ nứt dần rồi vỡ tan, mảnh pixel văng tung tóe.</p><p className="text-xs font-black text-[#FFC93C]">{t(lang, 'best')}: {roomBest} • {t(lang, 'g1Tag')}</p><button onClick={() => setScreen('room')} className="pixel-btn mt-3 w-full bg-[#FFC93C] py-3 font-black text-black">{t(lang, 'playNow')} →</button></div></article>
+        <article className="game-card pop-in"><div className="game-card-head" style={{ background: "#FFC93C" }}><span className="game-card-icon floaty">😤</span></div><div className="game-card-body"><h2 className="font-pixel text-[13px] text-white">02 • {t(lang, 'g2Title')}</h2><p className="mt-2 flex-1 text-sm font-bold text-[#d9cfff]">Lỗ OVAL: mỗi lỗ là oval tối, đồ trồi lên từ dưới lỗ rồi tự thụt xuống sau 1.45 giây. Deadline, email, hóa đơn, kẹt xe... thò lên là đập. Tim và trà sữa là bonus. Tiền giả / người yêu thì đừng đập — trừ điểm + rung đỏ.</p><p className="text-xs font-black text-[#FFC93C]">{t(lang, 'best')}: {hateBest} • {t(lang, 'g2Tag')}</p><button onClick={() => setScreen('hate')} className="pixel-btn mt-3 w-full bg-[#FFC93C] py-3 font-black text-black">{t(lang, 'playNow')} →</button></div></article>
+        <article className="game-card pop-in"><div className="game-card-head" style={{ background: "#3ECF6A" }}><span className="game-card-icon floaty">🦸</span></div><div className="game-card-body"><h2 className="font-pixel text-[13px] text-white">03 • {t(lang, 'g3Title')}</h2><p className="mt-2 flex-1 text-sm font-bold text-[#d9cfff]">Bay: KHÔNG còn nút bắn — tự bắn luôn mỗi 0.38 giây. Giữ chuột trái / giữ nút ▲ BAY LÊN / phím ↑ W Space để bay lên, thả = rơi, ▼ HẠ XUỐNG / ↓ S để hạ. Hero đứng thẳng, không xoay nằm sấp. Đạn vệt lửa, sấm sét, Boss Rồng 6 HP.</p><p className="text-xs font-black text-[#FFC93C]">{t(lang, 'best')}: {flyBest} • {t(lang, 'g3Tag')}</p><button onClick={() => setScreen('fly')} className="pixel-btn mt-3 w-full bg-[#3ECF6A] py-3 font-black text-black">{t(lang, 'playNow')} →</button></div></article>
       </section>
       <section className="mt-6 border-4 border-black bg-[#FFFEF2] p-4 text-black"><h2 className="font-pixel text-[12px]">GÓP Ý CHO GAME — GIÚP MÌNH LÀM TỐT HƠN</h2><p className="mt-2 text-sm font-bold">Chơi xong, bạn điền giúp mình form 1 phút nhé.</p><a href="https://docs.google.com/forms/d/1LRNmEzBSeyeOijxde0D3FwK7USGJllgzHwikpOr-Vek/viewform" target="_blank" rel="noreferrer" className="pixel-btn mt-3 inline-block bg-[#FFC93C] px-4 py-3 font-black">📝 {t(lang, 'feedback')} →</a></section>
-      <section className="mt-6 grid gap-3 sm:grid-cols-3"><div className="border-4 border-black bg-[#1D1836] p-4"><h3 className="font-black text-white">🔨 Đập đã tay</h3><p className="mt-1 text-sm font-bold text-[#c9b8ff]">Búa bổ, nứt dần, nổ văng mảnh, rung màn hình, + điểm bay lên.</p></div><div className="border-4 border-black bg-[#1D1836] p-4"><h3 className="font-black text-white">⚡ Bay có action</h3><p className="mt-1 text-sm font-bold text-[#c9b8ff]">Đạn vệt lửa, quái nổ mảnh, sấm sét, Boss Rồng 6 HP.</p></div><div className="border-4 border-black bg-[#1D1836] p-4"><h3 className="font-black text-white">Nhẹ nhàng thôi</h3><p className="mt-1 text-sm font-bold text-[#c9b8ff]">Không thua gắt, không chóng mặt, chơi theo nhịp của bạn.</p></div></section>
+      <section className="mt-6 grid gap-3 sm:grid-cols-3"><div className="border-4 border-black bg-[#1D1836] p-4"><h3 className="font-black text-white">🔨 Đập đã tay</h3><p className="mt-1 text-sm font-bold text-[#c9b8ff]">Búa bổ, nứt dần, nổ văng mảnh, rung màn hình, + điểm bay lên. 4 phòng thật để đập.</p></div><div className="border-4 border-black bg-[#1D1836] p-4"><h3 className="font-black text-white">⚡ Bay có action</h3><p className="mt-1 text-sm font-bold text-[#c9b8ff]">Tự bắn luôn, đạn vệt lửa, quái nổ mảnh, sấm sét, Boss Rồng 6 HP, hero đứng thẳng.</p></div><div className="border-4 border-black bg-[#1D1836] p-4"><h3 className="font-black text-white">Nhẹ nhàng thôi</h3><p className="mt-1 text-sm font-bold text-[#c9b8ff]">Không thua gắt, không chóng mặt, chơi theo nhịp của bạn.</p></div></section>
     </main>}
     {screen === 'room' && <GameShell title={t(lang, 'g1Title')} onHome={() => setScreen('home')}><SmashRoom play={play} lang={lang} vibrate={vibrate} /></GameShell>}
     {screen === 'hate' && <GameShell title={t(lang, 'g2Title')} onHome={() => setScreen('home')}><HateGame play={play} lang={lang} vibrate={vibrate} /></GameShell>}
