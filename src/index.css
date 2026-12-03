@@ -78,3 +78,14 @@ button:focus-visible{ outline:3px solid #FFC93C; outline-offset:2px; }
 .room-wall{position:relative}
 .item-shadow{display:block;width:64px;height:14px;margin-top:2px;border-radius:50%;background:radial-gradient(ellipse, rgba(0,0,0,.45), transparent 70%)}
 .fly-btn{touch-action:none;user-select:none;-webkit-user-select:none;min-height:84px}
+
+/* ===== PATCH: pixel-room / holes / fly ===== */
+.pixel-room{position:relative;overflow:hidden;}
+.pixel-brick-wall{background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 4px,transparent 4px 28px),repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 4px,transparent 4px 56px);}
+.pixel-floor-checker{background-image:repeating-conic-gradient(rgba(0,0,0,.16) 0% 25%,rgba(255,255,255,.06) 0% 50%);background-size:48px 48px;}
+.room-floor-trapezoid{clip-path:polygon(6% 0,94% 0,100% 100%,0 100%);}
+.pixel-window{display:grid;grid-template-columns:1fr 1fr;gap:0;border:4px solid #000;background:#7ED0FF;box-shadow:0 4px 0 #000;}
+.pixel-painting{border:4px solid #000;background:#FFFEF2;padding:8px;font-size:28px;line-height:1;box-shadow:0 4px 0 #000;}
+@keyframes ghost-float{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% - 8px))}}
+.ghost-float{animation:ghost-float 2.2s steps(6) ease-in-out infinite;}
+.levelup-banner{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);animation:popIn .28s steps(4) ease both;}
