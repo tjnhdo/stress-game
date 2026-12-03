@@ -79,7 +79,6 @@ pixel-stress-games-deploy/
 ```
 
 
-## Google Form that (da tao)
-- Nguoi choi dien: https://docs.google.com/forms/d/1LRNmEzBSeyeOijxde0D3FwK7USGJllgzHwikpOr-Vek/viewform
-- Quan ly / xem cau tra loi: https://docs.google.com/forms/d/1LRNmEzBSeyeOijxde0D3FwK7USGJllgzHwikpOr-Vek/edit
-- De nhan mail khi co nguoi dien: mo link quan ly -> tab Responses -> ... -> Get email notifications for new responses.
+## Google Form that
+- Nguoi choi: https://docs.google.com/forms/d/1LRNmEzBSeyeOijxde0D3FwK7USGJllgzHwikpOr-Vek/viewform
+- Quan ly: https://docs.google.com/forms/d/1LRNmEzBSeyeOijxde0D3FwK7USGJllgzHwikpOr-Vek/edit
